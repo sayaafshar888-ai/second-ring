@@ -1,19 +1,14 @@
 name: tests
-on: [push]
+on: [push, pull_request]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  unpack:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          echo "79217189b22299279897265db134714740ceb240d446540eab1cfaa84b370c4b  second-ring.zip" | sha256sum -c
-          unzip -q second-ring.zip -d /tmp/x
-          rm -rf /tmp/x/second-ring/.github second-ring.zip
-          cp -a /tmp/x/second-ring/. .
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "Add Second Ring"
-          git push
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
