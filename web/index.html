@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Second Ring lead desk</title>
+<meta name="claude:search" content="A working demo of an AI follow-up desk for a home repair company. You type a customer enquiry, watch a small neural network read it, edit the drafted reply, approve it, and move the clock to see follow-ups stop when the customer answers. Dark navy grid with neon teal lines. Also called a lead follow-up assistant or small CRM inbox.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a1430;--deep:#071026;--card:#101d40;--line:#28407a;--ink:#eaf4ff;--dim:#a9bddd;--neon:#2dd4bf;--warn:#ffb4a2;--hot:#ff7a6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;background:
+ linear-gradient(rgba(120,200,255,.09) 1px,transparent 1px) 0 0/72px 72px,
+ linear-gradient(90deg,rgba(120,200,255,.09) 1px,transparent 1px) 0 0/72px 72px,
+ radial-gradient(1000px 520px at 70% 0,#16306f,transparent),var(--bg);overflow-x:clip}
+main,header,footer{max-width:1240px;margin:auto;padding-inline:20px}
+header{padding-block:30px 18px;display:flex;flex-wrap:wrap;gap:14px 32px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 8px;font-weight:700;letter-spacing:-.02em}
+header p{margin:0;color:var(--dim);max-width:56ch}
+h2{font-size:18px;margin:0;font-weight:600}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--deep);cursor:pointer;font-weight:500}
+button:hover{border-color:var(--neon)}
+button.go{background:var(--neon);color:#04231f;border-color:var(--neon);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--neon);outline-offset:2px}
+input[type=text],textarea{width:100%;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical;display:block}
+.panel{background:rgba(16,29,64,.88);border:1px solid var(--line);border-radius:16px;padding:18px}
+.net{padding:14px 18px 10px;box-shadow:0 0 44px rgba(45,212,191,.12)}
+.net .top{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;align-items:baseline}
+.net .top span{color:var(--dim);font-size:15px}
+svg{display:block;width:100%;height:330px}
+.desk{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#list{display:grid;gap:8px;margin-top:12px;max-height:560px;overflow-y:auto;padding:2px}
+#list button{text-align:start;display:grid;gap:3px;padding:11px 13px;font-weight:400}
+#list button[aria-current=true]{border-color:var(--neon);box-shadow:0 0 18px rgba(45,212,191,.22)}
+#list b{font-weight:600}.say{color:var(--dim);font-size:15px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tag{font-size:14px;color:var(--neon)}.tag.hot{color:var(--hot)}.tag.off{color:var(--dim)}
+.two{display:flex;justify-content:space-between;gap:10px}
+.msg{border-radius:14px;padding:12px 14px;max-width:62ch;margin:0 0 12px;overflow-wrap:anywhere}
+.in{background:#1b2f63}.out{background:#0d4a4a;margin-inline-start:auto}
+.msg small{display:block;color:#c4d6ef;font-size:14px;margin-top:6px}
+.wait{background:none;border:1px dashed var(--line);color:var(--dim);margin-inline-start:auto}
+.edit{border:1px solid var(--neon);border-radius:14px;padding:14px;margin-top:4px}
+.edit label,.new label{display:block;font-weight:500;margin-bottom:6px}
+.err{color:var(--warn);margin:10px 0 0}
+.note{color:var(--dim);font-size:15px}
+.chat{margin:16px 0}
+.new{display:grid;gap:12px}
+.check{display:flex!important;gap:10px;align-items:center;font-weight:400!important;margin:0!important;min-height:44px}
+.check input{width:20px;height:20px;accent-color:var(--neon);flex:none}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+#log{list-style:none;margin:0;padding:0;font-size:15px}#log li{display:flex;gap:14px;padding:6px 0;border-top:1px solid #1c305e}#log time{color:var(--dim);flex:none;width:8.5em}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:18px}
+.facts strong{display:block;font-size:30px;line-height:1.15;color:var(--neon);font-weight:600}
+footer{padding-block:26px 44px;color:var(--dim)}footer a{color:var(--neon)}
+@media(max-width:860px){.desk{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:minmax(0,1fr)}#list{max-height:340px}svg{height:300px}}
+@media(prefers-reduced-motion:no-preference){.pulse{stroke-dasharray:5 9;animation:run 1.4s linear infinite}@keyframes run{to{stroke-dashoffset:-28}}}
+</style></head><body>
+<header><div><h1>Second Ring</h1><p>A repair company misses calls while it works. This desk reads each enquiry, drafts the answer and the follow-ups, and sends nothing until a person approves it.</p></div>
+<div class="row" aria-label="Demo clock"><span class="note" id="clock"></span><button id="h1" type="button">Skip 1 hour</button><button id="d1" type="button">Skip 1 day</button><button id="reset" type="button">Start over</button></div></header>
+<main>
+<section class="panel net"><div class="top"><h2 id="verdict">Reading…</h2><span id="why"></span></div><svg id="net" role="img" aria-label="Neural network reading the enquiry"></svg></section>
+<div class="desk">
+ <section class="panel"><div class="row two"><h2>Enquiries</h2><button id="add" type="button">New enquiry</button></div><div id="list"></div></section>
+ <section class="panel" id="view" aria-live="polite"></section>
+</div>
+<div class="facts" id="facts"></div>
+<details class="panel"><summary>Activity log</summary><ul id="log"></ul></details>
+</main>
+<footer><p id="mode"></p><p>Built by Saya Afshar with AI coding tools. Customers and messages are invented. This demo sends no real texts or emails.</p></footer>
+<script src="engine.js"></script>
+<script type="module">
+const $=i=>document.getElementById(i), H=3600, NAMES={emergency:"Emergency",quote:"Price request",booking:"Visit",maintenance:"Regular service",not_customer:"Not a customer"};
+const STATUS={open:"",replied:"Customer replied",booked:"Visit booked",no_answer:"No answer",filtered:"No reply needed"};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let model,S,api,cur=null,adding=false,edits={},error="",draftNew={n:"",t:"",c:true};
+
+const SAMPLES=[["Nora Fields","We offer bookkeeping and payroll for contractors, can we talk?",true],["Omar Reyes","Our furnace works fine but it is due for the yearly checkup",true],["Priya Shah","How much would it cost to replace a 12 year old water heater?",true],["Ben Carter","Pipe burst upstairs and water is coming through the ceiling, please hurry",true]];
+/* The same rules as app/store.py, kept in this browser when no server is there. */
+function browserStore(){
+ const K="second-ring-1"; let d; try{d=JSON.parse(localStorage.getItem(K))}catch{} 
+ const fresh=()=>({skip:0,id:0,leads:[],events:[]}), now=()=>Date.now()/1000+d.skip;
+ const log=(l,t)=>d.events.unshift({lead_id:l.id,at:now(),text:t});
+ const save=()=>{try{localStorage.setItem(K,JSON.stringify(d))}catch{}};
+ const wake=()=>d.leads.forEach(l=>l.messages.forEach(m=>{if(m.status==="waiting"&&m.due_at<=now()){m.status="draft";log(l,"Follow-up is ready for approval")}}));
+ const get=i=>d.leads.find(l=>l.id===i), co="Northside Home Services";
+ const add=(name,text,consent)=>{const r=SecondRing.classify(text,model),f=SecondRing.draft(r.intent,0,name,r.trade,co),l={id:++d.id,name,text,consent,reading:r,status:f?"open":"filtered",created_at:now(),messages:f?[{step:0,text:f,status:"draft",due_at:now()}]:[]};d.leads.unshift(l);log(l,"Read as "+r.intent.replace("_"," "));return l.id};
+ const approve=(i,text)=>{wake();const l=get(i),m=l.messages.find(m=>m.status==="draft");if(!m||l.status!=="open")throw Error("Nothing is waiting for approval");
+  const bad=SecondRing.problems(text);if(bad.length)throw Error(bad.join(" "));
+  log(l,"Message approved by a person"+(text!==m.text?" after an edit":""));Object.assign(m,{text,status:"sent",sent_at:now()});
+  const dl=SecondRing.DELAYS[l.reading.intent];
+  if(!l.consent)log(l,"No follow-ups: the customer did not agree to them");
+  else if(m.step<dl.length)l.messages.push({step:m.step+1,text:SecondRing.draft(l.reading.intent,m.step+1,l.name,l.reading.trade,co),status:"waiting",due_at:now()+dl[m.step]});
+  else{l.status="no_answer";log(l,"All follow-ups sent")}};
+ const stop=(i,s,why)=>{const l=get(i);let n=0;l.messages.forEach(m=>{if(m.status==="draft"||m.status==="waiting"){m.status="cancelled";n++}});l.status=s;log(l,why+(n?", follow-up stopped":""))};
+ const seed=()=>{d=fresh();SAMPLES.forEach(s=>add(...s));const p=d.leads.find(l=>l.reading.intent==="quote");if(p)approve(p.id,p.messages[0].text);save()};
+ if(!d?.leads)seed();
+ const run=f=>async(...a)=>{const r=f(...a);save();return r};
+ return{live:false,state:async()=>(wake(),{now:now(),leads:d.leads,events:d.events}),add:run(add),approve:run(approve),reply:run(i=>stop(i,"replied","Customer replied")),book:run(i=>stop(i,"booked","Visit booked")),skip:run(h=>{d.skip+=h*H;wake()}),reset:run(seed)};
+}
+function serverStore(demo){
+ const call=async(p,b)=>{const r=await fetch("api/"+p,b===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.reasons?.join(" ")||(typeof j.detail==="string"?j.detail:"The server refused this request"));return j};
+ return{live:true,demo,state:()=>call("state"),add:async(name,text,consent)=>(await call("leads",{name,text,consent})).id,approve:(i,text)=>call(`leads/${i}/approve`,{text}),reply:i=>call(`leads/${i}/reply`,{}),book:i=>call(`leads/${i}/book`,{}),skip:hours=>call("skip",{hours})};
+}
+const when=t=>new Date(t*1000).toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"});
+const away=s=>s<5400?`${Math.max(1,Math.round(s/60))} min`:s<172800?`${Math.round(s/3600)} hours`:`${Math.round(s/86400)} days`;
+const tag=l=>{const d=l.messages.some(m=>m.status==="draft"),w=l.messages.find(m=>m.status==="waiting");return l.status!=="open"?STATUS[l.status]:d?"Needs approval":w?`Follow-up in ${away(w.due_at-S.now)}`:"Answered"};
+
+function drawNet(){
+ const r=adding?(draftNew.t.trim()?SecondRing.classify(draftNew.t,model):null):S.leads.find(l=>l.id===cur)?.reading, svg=$("net"), W=svg.clientWidth,Hh=svg.clientHeight;
+ svg.replaceChildren(); if(!W)return; svg.setAttribute("viewBox",`0 0 ${W} ${Hh}`);
+ const mk=(n,a,t)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;svg.append(e);return e};
+ const small=W<560, fs=small?13:15, idx=model.index||(model.index=new Map(model.vocab.map((w,i)=>[w,i])));
+ const text=adding?draftNew.t:S.leads.find(l=>l.id===cur)?.text||"", full=new Map((text.toLowerCase().replace(/['\u2019]/g,"").match(/[a-z]+/g)||[]).map(w=>[SecondRing.stem(w),w]));
+ const FILL=new Set("a an the is are was it its to of and or in on at for our we us my me i you your this that with be has have do does".split(" ").map(SecondRing.stem)), kBest=r?model.intents.indexOf(r.intent):0;
+ const pull=w=>Math.abs(r.hidden.reduce((t,h,j)=>t+model.w1[idx.get(w)][j]*(1-h*h)*model.w2[j][kBest],0));
+ const words=r?r.words.filter(w=>w.split("_").some(x=>!FILL.has(x))).sort((a,b)=>pull(b)-pull(a)).slice(0,7):[];
+ const y=(i,n)=>24+(Hh-48)*(n<2?.5:i/(n-1)), x1=small?92:W*.2,x2=small?W*.47:W*.5,x3=small?W-112:W*.76, hid=r?r.hidden:model.b1.map(()=>0);
+ const scale=1/Math.sqrt(Math.max(r?.words.length||1,1)), line=(xa,ya,xb,yb,v)=>{const s=Math.min(1,Math.abs(v)*2.6);mk("path",{d:`M${xa} ${ya}C${(xa+xb)/2} ${ya} ${(xa+xb)/2} ${yb} ${xb} ${yb}`,fill:"none",stroke:v>0?"#2dd4bf":"#5b7fd6","stroke-opacity":(.1+s*.85).toFixed(2),"stroke-width":(.8+s*2.2).toFixed(1),class:s>.45?"pulse":""})};
+ words.forEach((w,i)=>hid.forEach((_,j)=>line(x1,y(i,words.length),x2,y(j,hid.length),model.w1[idx.get(w)][j]*scale)));
+ hid.forEach((h,j)=>model.intents.forEach((_,k)=>line(x2,y(j,hid.length),x3,y(k,5),h*model.w2[j][k]/4)));
+ words.forEach((w,i)=>{mk("circle",{cx:x1,cy:y(i,words.length),r:6,fill:"#2dd4bf"});mk("text",{x:x1-13,y:y(i,words.length)+5,"text-anchor":"end",fill:"#eaf4ff","font-size":fs},w.split("_").map(x=>full.get(x)||x).join(" "))});
+ if(!words.length)mk("text",{x:8,y:Hh/2,fill:"#a9bddd","font-size":fs},r?"No known words":"Type a message");
+ hid.forEach((h,j)=>{const a=Math.abs(h);mk("circle",{cx:x2,cy:y(j,hid.length),r:5+a*6,fill:h>0?"#2dd4bf":"#5b7fd6","fill-opacity":(.18+a*.82).toFixed(2),stroke:"#8fd8ff","stroke-opacity":.5})});
+ model.intents.forEach((n,k)=>{const p=r?r.probs[k]:0,on=r&&r.intent===n;if(on)mk("circle",{cx:x3,cy:y(k,5),r:18,fill:"#2dd4bf","fill-opacity":.18});mk("circle",{cx:x3,cy:y(k,5),r:6+p*6,fill:on?"#2dd4bf":"#28407a",stroke:"#8fd8ff","stroke-opacity":.6});
+  mk("text",{x:x3+20,y:y(k,5)+(small?-1:5),fill:on?"#fff":"#a9bddd","font-size":fs,"font-weight":on?600:400},small?NAMES[n].replace("Not a customer","Not customer").replace("Regular service","Service"):`${NAMES[n]}  ${Math.round(p*100)}%`);if(small)mk("text",{x:x3+20,y:y(k,5)+15,fill:"#a9bddd","font-size":13},Math.round(p*100)+"%")});
+ $("verdict").textContent=!r?"The network is waiting for a message":r.check?"Not sure, a person should check this one":`${NAMES[r.intent]}${r.intent==="not_customer"?"":", "+r.trade}`;
+ $("why").textContent=!r?"":r.danger?`“${r.danger}” always counts as an emergency`:`${Math.round(r.confidence*100)}% sure, from ${r.words.length} known words and pairs, strongest shown`;
+}
+function render(){
+ $("clock").textContent="Demo time: "+when(S.now);
+ const list=$("list"),top=list.scrollTop;list.replaceChildren(...S.leads.map(l=>{const b=el("button");b.type="button";b.setAttribute("aria-current",!adding&&l.id===cur);const t=el("span","two");t.append(el("b","",l.name),el("span","tag"+(l.reading.intent==="emergency"?" hot":l.status!=="open"?" off":""),NAMES[l.reading.intent]));b.append(t,el("span","say",l.text),el("span","note",tag(l)));b.onclick=()=>{cur=l.id;adding=false;error="";render()};return b}));list.scrollTop=top;
+ const v=$("view");v.replaceChildren();adding?renderNew(v):renderLead(v,S.leads.find(l=>l.id===cur));
+ const sent=S.leads.reduce((n,l)=>n+l.messages.filter(m=>m.status==="sent").length,0),wait=S.leads.filter(l=>l.messages.some(m=>m.status==="draft")).length;
+ $("facts").replaceChildren(...[[wait,"waiting for a person"],[sent,"approved by a person"],[`${model.report.hard_correct} of ${model.report.hard}`,"short, informal test messages read correctly by the network. That is why a person stays in charge."]].map(([n,t])=>{const p=el("div","panel");p.append(el("strong","",n),el("span","",t));return p}));
+ $("log").replaceChildren(...S.events.slice(0,30).map(e=>{const i=el("li");i.append(el("time","",when(e.at)),el("span","",`${S.leads.find(l=>l.id===e.lead_id)?.name||"Enquiry"}: ${e.text}`));return i}));
+ drawNet();
+}
+function renderLead(v,l){
+ if(!l){v.append(el("p","note","No enquiries yet. Add one to start."));return}
+ const top=el("div","row two");top.append(el("h2","",l.name),el("span","tag",tag(l)));v.append(top);
+ const c=el("div","chat"),i=el("div","msg in",l.text);i.append(el("small","",when(l.created_at)+(l.consent?", agreed to follow-ups":", did not agree to follow-ups")));c.append(i);
+ for(const m of l.messages){if(m.status==="sent"){const o=el("div","msg out",m.text);o.append(el("small","",`Approved ${when(m.sent_at)}`));c.append(o)}
+  if(m.status==="waiting"){const o=el("div","msg wait",m.text);o.append(el("small","",`Asks for approval in ${away(m.due_at-S.now)}, unless the customer answers`));c.append(o)}}
+ v.append(c);
+ const d=l.messages.find(m=>m.status==="draft"),key=d&&l.id+"-"+d.step;
+ if(d&&l.status==="open"){const e=el("div","edit"),lb=el("label","",d.step?`Follow-up ${d.step}, ready to check`:"Drafted reply, ready to check"),t=el("textarea");t.id="draft";lb.htmlFor="draft";t.rows=5;t.value=edits[key]??d.text;t.oninput=()=>edits[key]=t.value;
+  const r=el("div","row");r.style.marginTop="12px";const a=el("button","go","Approve and send");a.type="button";a.onclick=()=>act(async()=>{await api.approve(l.id,t.value);delete edits[key]});
+  const u=el("button","","Undo edits");u.type="button";u.onclick=()=>{delete edits[key];error="";render()};r.append(a,u);e.append(lb,t,r);if(error){const p=el("p","err",error);p.setAttribute("role","alert");e.append(p)}v.append(e)}
+ if(l.status==="filtered")v.append(el("p","note","This looks like a sales message or a job request, so no reply was drafted."));
+ if(l.status==="open"||l.status==="no_answer"){const r=el("div","row");r.style.marginTop="14px";for(const [n,f] of [["Customer replied","reply"],["Visit booked","book"]]){const b=el("button","",n);b.type="button";b.onclick=()=>act(()=>api[f](l.id));r.append(b)}v.append(r)}
+}
+function renderNew(v){
+ const f=el("form","new");v.append(f);f.append(el("h2","","New enquiry"));
+ const a=el("div"),n=el("input");n.type="text";n.id="nm";n.maxLength=80;n.required=true;n.value=draftNew.n;n.oninput=()=>draftNew.n=n.value;const al=el("label","","Customer name");al.htmlFor="nm";a.append(al,n);
+ const b=el("div"),t=el("textarea");t.id="tx";t.rows=4;t.maxLength=2000;t.required=true;t.value=draftNew.t;t.placeholder="Example: the breaker keeps tripping, can someone come tomorrow?";t.oninput=()=>{draftNew.t=t.value;drawNet()};const bl=el("label","","What did they write?");bl.htmlFor="tx";b.append(bl,t);
+ const k=el("label","check"),c=el("input");c.type="checkbox";c.id="ok";c.checked=draftNew.c;c.onchange=()=>draftNew.c=c.checked;k.append(c,"The customer agreed to follow-up messages");
+ const r=el("div","row"),g=el("button","go","Add enquiry"),x=el("button","","Cancel");x.type="button";x.onclick=()=>{adding=false;render()};r.append(g,x);f.append(a,b,k,r);if(error)f.append(el("p","err",error));
+ f.onsubmit=e=>{e.preventDefault();if(!n.value.trim()||t.value.trim().length<3){error="Write a name and a message.";render();return}act(async()=>{cur=await api.add(n.value.trim(),t.value.trim(),c.checked);adding=false;draftNew={n:"",t:"",c:true}})};
+}
+async function act(f){error="";try{await f()}catch(e){error=e.message}S=await api.state();render()}
+$("add").onclick=()=>{adding=true;error="";render();$("nm").focus()};
+$("h1").onclick=()=>act(()=>api.skip(1));$("d1").onclick=()=>act(()=>api.skip(24));
+$("reset").onclick=()=>act(async()=>{await api.reset();S=await api.state();cur=S.leads[0].id;adding=false;edits={}});
+try{
+ model=await(await fetch("model.json")).json();
+ let h=null;try{const r=await fetch("api/health");if(r.ok)h=await r.json()}catch{}
+ api=h?.app==="second-ring"?serverStore(h.demo):browserStore();
+ if(api.live){$("reset").hidden=true;if(!api.demo)$("h1").hidden=$("d1").hidden=true}
+ $("mode").textContent=api.live?"Connected to the Python API.":"This page runs fully in your browser and remembers your changes here only. The full project has a Python API with the same rules.";
+ S=await api.state();
+ const hot=self.claude?.hot;hot?.ready?.(d=>{if(d?.draftNew){draftNew=d.draftNew;adding=d.adding;edits=d.edits;if(S.leads.some(l=>l.id===d.cur))cur=d.cur;render()}});hot?.snapshot?.(()=>({draftNew,adding,edits,cur}));
+ cur=(S.leads.find(l=>l.reading.intent==="emergency")||S.leads[0])?.id??null;render();
+ const ro=new ResizeObserver(drawNet);ro.observe($("net"));
+}catch(e){$("verdict").textContent="The demo could not load. Please reload the page.";console.error(e)}
+</script></body></html>
