@@ -6,10 +6,10 @@ MODEL_PATH = Path(__file__).resolve().parents[1] / "web" / "model.json"
 HOUR = 3600
 # Seconds between one sent message and the next follow-up.
 DELAYS = {"emergency": [HOUR, 24 * HOUR], "quote": [24 * HOUR, 72 * HOUR, 168 * HOUR],
-          "booking": [24 * HOUR, 72 * HOUR], "maintenance": [72 * HOUR, 168 * HOUR], "not_customer": []}
-SURE = 0.6  # below this the dashboard asks a person to confirm the type
+          "booking": [24 * HOUR, 72 * HOUR], "maintenance": [72 * HOUR, 168 * HOUR], "unclear": [24 * HOUR, 72 * HOUR], "not_customer": []}
+SURE = 0.6  # below this the type is "unclear": ask the customer, never guess and never drop the message
 # An emergency is worth a false alarm, so these words win over the network.
-DANGER = ["gas smell", "smell gas", "smell of gas", "sparks", "smoke", "flooding", "burst"]
+DANGER = ["emergency", "urgent", "gas smell", "smell gas", "smell of gas", "sparks", "smoke", "flooding", "burst"]
 TRADES = {"plumbing": "pipe pipes sink toilet water drain faucet tap leak valve shower sewage bathroom".split(),
           "heating and cooling": "heat heating furnace boiler air conditioning thermostat pump filter".split(),
           "electrical": "electrical outlet outlets panel breaker light switch wiring rewire sparks power".split(),
@@ -47,18 +47,21 @@ def classify(text, model):
     danger = next((d for d in DANGER if d in flat), None)
     if danger and intent != "emergency":
         intent, sure = "emergency", 1.0
+    elif not danger and sure < SURE:
+        intent = "unclear"
     words = words_of(text)
     score = {t: sum(w in keys for w in words) for t, keys in TRADES.items()}
     trade = max(score, key=score.get) if any(score.values()) else "general repair"
-    return dict(intent=intent, confidence=round(sure, 4), probs=[round(p, 4) for p in probs],
+    return dict(intent=intent, guess=model["intents"][best], confidence=round(sure, 4), probs=[round(p, 4) for p in probs],
                 hidden=[round(h, 4) for h in hidden], words=known, trade=trade, danger=danger,
-                check=sure < SURE)
+                check=intent == "unclear")
 
 FIRST = {
 "emergency": "Hi {name}, this is {company}. We have your message about the {trade} problem and a person on our team is looking at it now. If anyone is in danger, leave the building and call 911 first. What is the best number and address for you?",
 "quote": "Hi {name}, thanks for asking {company} about your {trade} project. To prepare an estimate, could you send a photo and the approximate size or age of what needs work? A person on our team will then confirm the price with you.",
 "booking": "Hi {name}, thanks for contacting {company} about your {trade} visit. Which two times suit you best this week, morning or afternoon? We will confirm one of them with you.",
 "maintenance": "Hi {name}, thanks for contacting {company}. We can help with regular {trade} service. When was the last service done, and how many units do you have?",
+"unclear": "Hi {name}, thanks for contacting {company}. Could you tell us a little more about what you need help with? A person on our team will read your answer.",
 }
 NEXT = {
 "emergency": ["Hi {name}, {company} again. Is the problem under control? Reply here and we will arrange help.",
@@ -70,6 +73,8 @@ NEXT = {
             "Hi {name}, this is our last message about the visit. Reply here whenever you are ready to book."],
 "maintenance": ["Hi {name}, {company} here. Would you like us to suggest a date for your {trade} service?",
                 "Hi {name}, this is our last reminder about the {trade} service. Reply here if you would like a date."],
+"unclear": ["Hi {name}, {company} here. We would like to help. What is the problem, and where is it?",
+            "Hi {name}, this is our last message for now. Reply here whenever you need us."],
 }
 
 def draft(intent, step, name, trade, company):
