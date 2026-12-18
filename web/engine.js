@@ -19,9 +19,15 @@ const SecondRing = (() => {
    259200,
    604800
   ],
+  "unclear": [
+   86400,
+   259200
+  ],
   "not_customer": []
  },
  "DANGER": [
+  "emergency",
+  "urgent",
   "gas smell",
   "smell gas",
   "smell of gas",
@@ -83,7 +89,8 @@ const SecondRing = (() => {
   "emergency": "Hi {name}, this is {company}. We have your message about the {trade} problem and a person on our team is looking at it now. If anyone is in danger, leave the building and call 911 first. What is the best number and address for you?",
   "quote": "Hi {name}, thanks for asking {company} about your {trade} project. To prepare an estimate, could you send a photo and the approximate size or age of what needs work? A person on our team will then confirm the price with you.",
   "booking": "Hi {name}, thanks for contacting {company} about your {trade} visit. Which two times suit you best this week, morning or afternoon? We will confirm one of them with you.",
-  "maintenance": "Hi {name}, thanks for contacting {company}. We can help with regular {trade} service. When was the last service done, and how many units do you have?"
+  "maintenance": "Hi {name}, thanks for contacting {company}. We can help with regular {trade} service. When was the last service done, and how many units do you have?",
+  "unclear": "Hi {name}, thanks for contacting {company}. Could you tell us a little more about what you need help with? A person on our team will read your answer."
  },
  "NEXT": {
   "emergency": [
@@ -102,6 +109,10 @@ const SecondRing = (() => {
   "maintenance": [
    "Hi {name}, {company} here. Would you like us to suggest a date for your {trade} service?",
    "Hi {name}, this is our last reminder about the {trade} service. Reply here if you would like a date."
+  ],
+  "unclear": [
+   "Hi {name}, {company} here. We would like to help. What is the problem, and where is it?",
+   "Hi {name}, this is our last message for now. Reply here whenever you need us."
   ]
  }
 };
@@ -122,10 +133,10 @@ const SecondRing = (() => {
     const best = probs.indexOf(Math.max(...probs)), words = wordsOf(text), flat = words.join(" ");
     let intent = m.intents[best], sure = probs[best];
     const danger = T.DANGER.find(d => flat.includes(d)) || null;
-    if (danger && intent !== "emergency") { intent = "emergency"; sure = 1; }
+    if (danger && intent !== "emergency") { intent = "emergency"; sure = 1; } else if (!danger && sure < SURE) intent = "unclear";
     const score = Object.entries(T.TRADES).map(([t, keys]) => [t, words.filter(w => keys.includes(w)).length]);
     const most = Math.max(...score.map(s => s[1])), trade = most ? score.find(s => s[1] === most)[0] : "general repair";
-    return { intent, confidence: r4(sure), probs: probs.map(r4), hidden: hidden.map(r4), words: known, trade, danger, check: sure < SURE };
+    return { intent, guess: m.intents[best], confidence: r4(sure), probs: probs.map(r4), hidden: hidden.map(r4), words: known, trade, danger, check: intent === "unclear" };
   }
   function draft(intent, step, name, trade, company) {
     if (intent === "not_customer" || step > T.NEXT[intent].length) return null;
