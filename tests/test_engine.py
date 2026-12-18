@@ -8,7 +8,7 @@ MODEL = engine.load_model()
 
 def test_reads_the_test_messages():
     data = rows(TEST)
-    assert sum(engine.classify(t, MODEL)["intent"] == MODEL["intents"][c] for t, c in data) >= 38
+    assert sum(engine.classify(t, MODEL)["guess"] == MODEL["intents"][c] for t, c in data) >= 38
 
 def test_danger_words_always_mean_emergency():
     r = engine.classify("quick question about the price, also I smell gas", MODEL)
@@ -16,7 +16,10 @@ def test_danger_words_always_mean_emergency():
 
 def test_unknown_words_ask_a_person():
     r = engine.classify("xyzzy qwrty", MODEL)
-    assert r["words"] == [] and r["check"]
+    assert r["words"] == [] and r["check"] and r["intent"] == "unclear"
+
+def test_the_word_emergency_is_enough():
+    assert engine.classify("emergency. fff", MODEL)["intent"] == "emergency"
 
 @pytest.mark.parametrize("text", ["It costs $200", "about 1,200 dollars", "We guarantee it", "Hi {name}", "", "x" * 481])
 def test_blocked(text): assert engine.problems(text)
@@ -34,5 +37,5 @@ def test_browser_and_python_agree():
     out = json.loads(subprocess.run(["node", "-e", js, json.dumps(texts)], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
     for t, a in zip(texts, out):
         b = engine.classify(t, MODEL)
-        assert (a["intent"], a["trade"], a["words"], a["danger"], a["check"]) == (b["intent"], b["trade"], b["words"], b["danger"], b["check"]), t
+        assert (a["intent"], a["guess"], a["trade"], a["words"], a["danger"], a["check"]) == (b["intent"], b["guess"], b["trade"], b["words"], b["danger"], b["check"]), t
         assert a["probs"] == pytest.approx(b["probs"], abs=2e-4)
