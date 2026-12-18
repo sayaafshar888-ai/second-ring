@@ -71,7 +71,7 @@ footer{padding-block:26px 44px;color:var(--dim)}footer a{color:var(--neon)}
 <footer><p id="mode"></p><p>Built by Saya Afshar with AI coding tools. Customers and messages are invented. This demo sends no real texts or emails.</p></footer>
 <script src="engine.js"></script>
 <script type="module">
-const $=i=>document.getElementById(i), H=3600, NAMES={emergency:"Emergency",quote:"Price request",booking:"Visit",maintenance:"Regular service",not_customer:"Not a customer"};
+const $=i=>document.getElementById(i), H=3600, NAMES={emergency:"Emergency",quote:"Price request",booking:"Visit",maintenance:"Regular service",not_customer:"Not a customer",unclear:"Unclear"};
 const STATUS={open:"",replied:"Customer replied",booked:"Visit booked",no_answer:"No answer",filtered:"No reply needed"};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 let model,S,api,cur=null,adding=false,edits={},error="",draftNew={n:"",t:"",c:true};
@@ -79,7 +79,7 @@ let model,S,api,cur=null,adding=false,edits={},error="",draftNew={n:"",t:"",c:tr
 const SAMPLES=[["Nora Fields","We offer bookkeeping and payroll for contractors, can we talk?",true],["Omar Reyes","Our furnace works fine but it is due for the yearly checkup",true],["Priya Shah","How much would it cost to replace a 12 year old water heater?",true],["Ben Carter","Pipe burst upstairs and water is coming through the ceiling, please hurry",true]];
 /* The same rules as app/store.py, kept in this browser when no server is there. */
 function browserStore(){
- const K="second-ring-1"; let d; try{d=JSON.parse(localStorage.getItem(K))}catch{} 
+ const K="second-ring-2"; let d; try{d=JSON.parse(localStorage.getItem(K))}catch{} 
  const fresh=()=>({skip:0,id:0,leads:[],events:[]}), now=()=>Date.now()/1000+d.skip;
  const log=(l,t)=>d.events.unshift({lead_id:l.id,at:now(),text:t});
  const save=()=>{try{localStorage.setItem(K,JSON.stringify(d))}catch{}};
@@ -113,7 +113,7 @@ function drawNet(){
  const mk=(n,a,t)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;svg.append(e);return e};
  const small=W<560, fs=small?13:15, idx=model.index||(model.index=new Map(model.vocab.map((w,i)=>[w,i])));
  const text=adding?draftNew.t:S.leads.find(l=>l.id===cur)?.text||"", full=new Map((text.toLowerCase().replace(/['\u2019]/g,"").match(/[a-z]+/g)||[]).map(w=>[SecondRing.stem(w),w]));
- const FILL=new Set("a an the is are was it its to of and or in on at for our we us my me i you your this that with be has have do does".split(" ").map(SecondRing.stem)), kBest=r?model.intents.indexOf(r.intent):0;
+ const FILL=new Set("a an the is are was it its to of and or in on at for our we us my me i you your this that with be has have do does".split(" ").map(SecondRing.stem)), kBest=r?model.intents.indexOf(r.guess):0;
  const pull=w=>Math.abs(r.hidden.reduce((t,h,j)=>t+model.w1[idx.get(w)][j]*(1-h*h)*model.w2[j][kBest],0));
  const words=r?r.words.filter(w=>w.split("_").some(x=>!FILL.has(x))).sort((a,b)=>pull(b)-pull(a)).slice(0,7):[];
  const y=(i,n)=>24+(Hh-48)*(n<2?.5:i/(n-1)), x1=small?92:W*.2,x2=small?W*.47:W*.5,x3=small?W-112:W*.76, hid=r?r.hidden:model.b1.map(()=>0);
@@ -125,7 +125,7 @@ function drawNet(){
  hid.forEach((h,j)=>{const a=Math.abs(h);mk("circle",{cx:x2,cy:y(j,hid.length),r:5+a*6,fill:h>0?"#2dd4bf":"#5b7fd6","fill-opacity":(.18+a*.82).toFixed(2),stroke:"#8fd8ff","stroke-opacity":.5})});
  model.intents.forEach((n,k)=>{const p=r?r.probs[k]:0,on=r&&r.intent===n;if(on)mk("circle",{cx:x3,cy:y(k,5),r:18,fill:"#2dd4bf","fill-opacity":.18});mk("circle",{cx:x3,cy:y(k,5),r:6+p*6,fill:on?"#2dd4bf":"#28407a",stroke:"#8fd8ff","stroke-opacity":.6});
   mk("text",{x:x3+20,y:y(k,5)+(small?-1:5),fill:on?"#fff":"#a9bddd","font-size":fs,"font-weight":on?600:400},small?NAMES[n].replace("Not a customer","Not customer").replace("Regular service","Service"):`${NAMES[n]}  ${Math.round(p*100)}%`);if(small)mk("text",{x:x3+20,y:y(k,5)+15,fill:"#a9bddd","font-size":13},Math.round(p*100)+"%")});
- $("verdict").textContent=!r?"The network is waiting for a message":r.check?"Not sure, a person should check this one":`${NAMES[r.intent]}${r.intent==="not_customer"?"":", "+r.trade}`;
+ $("verdict").textContent=!r?"The network is waiting for a message":r.check?"Not clear yet, so the reply asks for details":`${NAMES[r.intent]}${r.intent==="not_customer"?"":", "+r.trade}`;
  $("why").textContent=!r?"":r.danger?`“${r.danger}” always counts as an emergency`:`${Math.round(r.confidence*100)}% sure, from ${r.words.length} known words and pairs, strongest shown`;
 }
 function render(){
