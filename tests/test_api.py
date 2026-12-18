@@ -41,6 +41,9 @@ def test_same_form_twice_is_one_enquiry(api):
 def test_sales_pitch_gets_no_answer(api):
     i = add(api, "boost your business with our seo services"); assert lead(api, i)["status"] == "filtered" and steps(api, i) == []
 
+def test_an_unclear_message_still_gets_a_reply(api):
+    i = add(api, "hello there fff"); assert lead(api, i)["reading"]["intent"] == "unclear" and steps(api, i) == ["draft"]
+
 def test_sequence_ends(api):
     i = add(api)
     for _ in range(4): api.post(f"/api/leads/{i}/approve", json={}); api.post("/api/skip", json={"hours": 200})
