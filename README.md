@@ -20,7 +20,8 @@ Plumbers and roofers miss calls while they work, and the customer phones the nex
 
 - No message goes out without approval.
 - A price or a guarantee is blocked, even if a person types it.
-- Words such as "smell gas" always count as an emergency.
+- Words such as "smell gas" or "urgent" always count as an emergency.
+- When the network is not sure, the reply asks for details. The message is never dropped.
 - No consent means one answer and no follow-ups.
 - The same web form sent twice makes one enquiry.
 
